@@ -1462,8 +1462,1327 @@
             }
         }
 
-        // Continue with Client and Admin render functions...
-        // (Due to character limit, I'll continue in the next message)
+        // CLIENT PAGES RENDERING
+        
+        function renderClientPage(pageName) {
+            const content = document.getElementById('client-content');
+            
+            switch(pageName) {
+                case 'dashboard':
+                    content.innerHTML = renderClientDashboard();
+                    break;
+                case 'profile':
+                    content.innerHTML = renderClientProfile();
+                    break;
+                case 'icps':
+                    content.innerHTML = renderClientICPs();
+                    break;
+                case 'matches':
+                    content.innerHTML = renderClientMatches();
+                    break;
+                case 'radar':
+                    content.innerHTML = renderClientRadar();
+                    break;
+                case 'settings':
+                    content.innerHTML = renderClientSettings();
+                    break;
+            }
+        }
+        
+        function renderClientDashboard() {
+            const user = getCurrentUser();
+            if (!user) return '';
+            
+            const users = getData(STORAGE_KEYS.users);
+            const icps = getData(STORAGE_KEYS.icps);
+            const otherUsers = users.filter(u => u.email !== user.email);
+            const interestedInMe = icps.filter(i => i.toEmail === user.email);
+            const myICPs = icps.filter(i => i.fromEmail === user.email);
+            const mutualMatches = calculateMutualMatches().filter(m => 
+                m.fromEmail === user.email || m.toEmail === user.email
+            );
+            
+            return `
+                <div class="container">
+                    <div class="page-header">
+                        <h1 class="page-title">Dashboard</h1>
+                        <p class="page-subtitle">Bem-vindo(a), ${user.name}!</p>
+                    </div>
+                    
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <div class="stat-number">${interestedInMe.length}</div>
+                            <div class="stat-label">Empresas interessadas</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-number">${mutualMatches.length}</div>
+                            <div class="stat-label">Matches confirmados</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-number">${otherUsers.length}</div>
+                            <div class="stat-label">Empresas no evento</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-number">${myICPs.length}</div>
+                            <div class="stat-label">ICPs que marquei</div>
+                        </div>
+                    </div>
+                    
+                    ${mutualMatches.length > 0 ? `
+                    <div class="card">
+                        <div class="card-header">
+                            <h3 class="card-title">🤝 Matches Recentes</h3>
+                        </div>
+                        ${mutualMatches.slice(0, 5).map(match => {
+                            const otherEmail = match.fromEmail === user.email ? match.toEmail : match.fromEmail;
+                            const otherUser = users.find(u => u.email === otherEmail);
+                            return `
+                                <div style="padding: 16px; margin-bottom: 12px; background: linear-gradient(135deg, rgba(34, 197, 94, 0.1), rgba(107, 181, 232, 0.1)); border: 1px solid rgba(34, 197, 94, 0.3); border-radius: 12px;">
+                                    <div style="font-size: 1.2rem; font-weight: 700; color: var(--green); margin-bottom: 8px;">${otherUser.company}</div>
+                                    <div style="color: var(--text-secondary); font-size: 0.9rem;">${otherUser.name} - ${otherUser.position}</div>
+                                    <div style="color: var(--text-secondary); font-size: 0.9rem;">📧 ${otherUser.email}</div>
+                                </div>
+                            `;
+                        }).join('')}
+                        ${mutualMatches.length > 5 ? `<p style="text-align: center; color: var(--text-secondary); margin-top: 16px;">E mais ${mutualMatches.length - 5} matches...</p>` : ''}
+                    </div>
+                    ` : `
+                    <div class="empty-state">
+                        <div class="empty-icon">🎯</div>
+                        <p style="font-size: 1.2rem; margin-bottom: 10px;">Nenhum match ainda</p>
+                        <p>Explore o radar e marque empresas como ICP!</p>
+                        <button class="btn btn-primary" style="margin-top: 20px;" onclick="navigateTo('client-radar')">Ver Radar</button>
+                    </div>
+                    `}
+                </div>
+            `;
+        }
+        
+        function renderClientProfile() {
+            const user = getCurrentUser();
+            if (!user) return '';
+            
+            return `
+                <div class="container">
+                    <div class="page-header">
+                        <h1 class="page-title">Meu Perfil</h1>
+                        <p class="page-subtitle">Visualize e edite suas informações</p>
+                        <div class="page-actions">
+                            <button class="btn btn-primary" onclick="openEditProfileModal()">✏️ Editar Perfil</button>
+                        </div>
+                    </div>
+                    
+                    <div class="card">
+                        <h3 style="margin-bottom: 20px;">👤 Informações Pessoais</h3>
+                        <div style="display: grid; gap: 16px;">
+                            <div>
+                                <strong style="color: var(--text-secondary);">Nome:</strong>
+                                <p>${user.name}</p>
+                            </div>
+                            <div>
+                                <strong style="color: var(--text-secondary);">Email:</strong>
+                                <p>${user.email}</p>
+                            </div>
+                            <div>
+                                <strong style="color: var(--text-secondary);">Telefone:</strong>
+                                <p>${user.phone}</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="card">
+                        <h3 style="margin-bottom: 20px;">🏢 Informações da Empresa</h3>
+                        <div style="display: grid; gap: 16px;">
+                            <div>
+                                <strong style="color: var(--text-secondary);">Empresa:</strong>
+                                <p>${user.company}</p>
+                            </div>
+                            <div>
+                                <strong style="color: var(--text-secondary);">Cargo:</strong>
+                                <p>${user.position}</p>
+                            </div>
+                            <div>
+                                <strong style="color: var(--text-secondary);">Setor:</strong>
+                                <p>${user.sector}</p>
+                            </div>
+                            <div>
+                                <strong style="color: var(--text-secondary);">Número de Funcionários:</strong>
+                                <p>${user.employees}</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="card">
+                        <h3 style="margin-bottom: 20px;">📊 Dores Identificadas</h3>
+                        ${user.painPoints.length > 0 ? `
+                            <div style="display: flex; flex-direction: column; gap: 10px;">
+                                ${user.painPoints.map(pain => `
+                                    <div style="padding: 12px; background: rgba(239, 68, 68, 0.05); border: 1px solid rgba(239, 68, 68, 0.2); border-radius: 8px; display: flex; align-items: center;">
+                                        <span style="margin-right: 10px;">⚠️</span>
+                                        <span>${pain}</span>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        ` : '<p style="color: var(--text-secondary);">Nenhuma dor identificada.</p>'}
+                    </div>
+                </div>
+            `;
+        }
+        
+        function renderClientICPs() {
+            const user = getCurrentUser();
+            if (!user) return '';
+            
+            const users = getData(STORAGE_KEYS.users);
+            const icps = getData(STORAGE_KEYS.icps);
+            const myICPs = icps.filter(i => i.fromEmail === user.email);
+            
+            return `
+                <div class="container">
+                    <div class="page-header">
+                        <h1 class="page-title">Meus ICPs</h1>
+                        <p class="page-subtitle">Empresas que você marcou como potencial</p>
+                    </div>
+                    
+                    ${myICPs.length > 0 ? `
+                        <div style="display: grid; gap: 16px;">
+                            ${myICPs.map(icp => {
+                                const otherUser = users.find(u => u.email === icp.toEmail);
+                                if (!otherUser) return '';
+                                
+                                return `
+                                    <div class="card">
+                                        <div style="display: flex; justify-content: space-between; align-items: start;">
+                                            <div style="flex: 1;">
+                                                <h3 style="font-size: 1.3rem; color: var(--blue); margin-bottom: 8px;">${otherUser.company}</h3>
+                                                <p style="color: var(--text-secondary); margin-bottom: 4px;">${otherUser.name} - ${otherUser.position}</p>
+                                                <p style="color: var(--text-secondary);">Setor: ${otherUser.sector}</p>
+                                            </div>
+                                            <button class="btn btn-danger btn-sm" onclick="unmarkICP('${icp.toEmail}')">
+                                                ✕ Desmarcar
+                                            </button>
+                                        </div>
+                                    </div>
+                                `;
+                            }).join('')}
+                        </div>
+                    ` : `
+                        <div class="empty-state">
+                            <div class="empty-icon">🎯</div>
+                            <p style="font-size: 1.2rem; margin-bottom: 10px;">Você ainda não marcou nenhum ICP</p>
+                            <p>Visite o radar e encontre empresas potenciais!</p>
+                            <button class="btn btn-primary" style="margin-top: 20px;" onclick="navigateTo('client-radar')">Ir para o Radar</button>
+                        </div>
+                    `}
+                </div>
+            `;
+        }
+        
+        function renderClientMatches() {
+            const user = getCurrentUser();
+            if (!user) return '';
+            
+            const users = getData(STORAGE_KEYS.users);
+            const mutualMatches = calculateMutualMatches().filter(m => 
+                m.fromEmail === user.email || m.toEmail === user.email
+            );
+            
+            return `
+                <div class="container">
+                    <div class="page-header">
+                        <h1 class="page-title">Meus Matches</h1>
+                        <p class="page-subtitle">Conexões confirmadas (interesse mútuo)</p>
+                    </div>
+                    
+                    ${mutualMatches.length > 0 ? `
+                        <div style="display: grid; gap: 16px;">
+                            ${mutualMatches.map(match => {
+                                const otherEmail = match.fromEmail === user.email ? match.toEmail : match.fromEmail;
+                                const otherUser = users.find(u => u.email === otherEmail);
+                                if (!otherUser) return '';
+                                
+                                return `
+                                    <div class="card" style="border: 2px solid var(--green);">
+                                        <div style="margin-bottom: 12px;">
+                                            <span class="badge badge-success">✓ Match Confirmado</span>
+                                        </div>
+                                        <h3 style="font-size: 1.4rem; color: var(--green); margin-bottom: 12px;">${otherUser.company}</h3>
+                                        <div style="display: grid; gap: 8px; margin-bottom: 16px;">
+                                            <p><strong>Contato:</strong> ${otherUser.name}</p>
+                                            <p><strong>Cargo:</strong> ${otherUser.position}</p>
+                                            <p><strong>Email:</strong> <a href="mailto:${otherUser.email}" style="color: var(--blue);">${otherUser.email}</a></p>
+                                            <p><strong>Telefone:</strong> ${otherUser.phone}</p>
+                                            <p><strong>Setor:</strong> ${otherUser.sector}</p>
+                                        </div>
+                                        <button class="btn btn-primary btn-sm" onclick="copyToClipboard('${otherUser.email}')">
+                                            📋 Copiar Email
+                                        </button>
+                                    </div>
+                                `;
+                            }).join('')}
+                        </div>
+                    ` : `
+                        <div class="empty-state">
+                            <div class="empty-icon">🤝</div>
+                            <p style="font-size: 1.2rem; margin-bottom: 10px;">Nenhum match confirmado ainda</p>
+                            <p>Marque empresas como ICP e aguarde o interesse mútuo!</p>
+                            <button class="btn btn-primary" style="margin-top: 20px;" onclick="navigateTo('client-radar')">Explorar Radar</button>
+                        </div>
+                    `}
+                </div>
+            `;
+        }
+        
+        function renderClientRadar() {
+            const user = getCurrentUser();
+            if (!user) return '';
+            
+            const users = getData(STORAGE_KEYS.users);
+            const icps = getData(STORAGE_KEYS.icps);
+            const otherUsers = users.filter(u => u.email !== user.email);
+            
+            return `
+                <div class="container">
+                    <div class="page-header">
+                        <h1 class="page-title">📡 Radar de Empresas</h1>
+                        <p class="page-subtitle">Marque as empresas que são potenciais ICPs</p>
+                    </div>
+                    
+                    ${otherUsers.length > 0 ? `
+                        <div style="display: grid; gap: 20px;">
+                            ${otherUsers.map(otherUser => {
+                                const hasMarked = icps.some(i => i.fromEmail === user.email && i.toEmail === otherUser.email);
+                                
+                                return `
+                                    <div class="card" style="transition: all 0.3s ease;">
+                                        <h3 style="font-size: 1.4rem; background: linear-gradient(135deg, var(--blue), var(--purple)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 12px;">
+                                            ${otherUser.company}
+                                        </h3>
+                                        <div style="display: grid; gap: 8px; margin-bottom: 16px; color: var(--text-secondary);">
+                                            <p><strong>Contato:</strong> ${otherUser.name} - ${otherUser.position}</p>
+                                            <p><strong>Setor:</strong> ${otherUser.sector}</p>
+                                            <p><strong>Funcionários:</strong> ${otherUser.employees}</p>
+                                        </div>
+                                        
+                                        ${otherUser.painPoints.length > 0 ? `
+                                            <div style="padding: 16px; background: rgba(239, 68, 68, 0.05); border: 1px solid rgba(239, 68, 68, 0.2); border-radius: 10px; margin-bottom: 16px;">
+                                                <h4 style="font-size: 0.9rem; color: var(--red); margin-bottom: 10px;">⚠️ Dores Identificadas:</h4>
+                                                <div style="display: flex; flex-direction: column; gap: 6px;">
+                                                    ${otherUser.painPoints.slice(0, 3).map(pain => `
+                                                        <div style="font-size: 0.85rem; color: var(--text-secondary); display: flex; align-items: flex-start;">
+                                                            <span style="margin-right: 8px;">⚠️</span>
+                                                            <span>${pain}</span>
+                                                        </div>
+                                                    `).join('')}
+                                                    ${otherUser.painPoints.length > 3 ? `<p style="font-size: 0.85rem; color: var(--text-secondary);">+${otherUser.painPoints.length - 3} outras...</p>` : ''}
+                                                </div>
+                                            </div>
+                                        ` : ''}
+                                        
+                                        <button class="btn ${hasMarked ? 'btn-success' : 'btn-primary'}" style="width: 100%;" onclick="markAsICP('${otherUser.email}')" ${hasMarked ? 'disabled' : ''}>
+                                            ${hasMarked ? '✓ Marcado como ICP' : '🎯 Gostaria de ter uma reunião'}
+                                        </button>
+                                    </div>
+                                `;
+                            }).join('')}
+                        </div>
+                    ` : `
+                        <div class="empty-state">
+                            <div class="empty-icon">📡</div>
+                            <p style="font-size: 1.2rem; margin-bottom: 10px;">Nenhuma empresa cadastrada ainda</p>
+                            <p>Aguarde outros participantes se cadastrarem...</p>
+                        </div>
+                    `}
+                </div>
+            `;
+        }
+        
+        function renderClientSettings() {
+            return `
+                <div class="container">
+                    <div class="page-header">
+                        <h1 class="page-title">Configurações</h1>
+                        <p class="page-subtitle">Gerencie sua conta</p>
+                    </div>
+                    
+                    <div class="card">
+                        <h3 style="margin-bottom: 16px;">🔐 Segurança</h3>
+                        <button class="btn btn-primary" onclick="openChangePasswordModal()">
+                            Alterar Senha
+                        </button>
+                    </div>
+                    
+                    <div class="card">
+                        <h3 style="margin-bottom: 16px;">⚠️ Zona de Perigo</h3>
+                        <p style="color: var(--text-secondary); margin-bottom: 16px;">
+                            Atenção: Esta ação não pode ser desfeita.
+                        </p>
+                        <button class="btn btn-danger" onclick="confirmDeleteAccount()">
+                            🗑️ Excluir Minha Conta
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+        
+        // CLIENT ACTIONS
+        
+        function markAsICP(toEmail) {
+            const user = getCurrentUser();
+            if (!user) return;
+            
+            const icps = getData(STORAGE_KEYS.icps);
+            const users = getData(STORAGE_KEYS.users);
+            const toUser = users.find(u => u.email === toEmail);
+            
+            if (icps.some(i => i.fromEmail === user.email && i.toEmail === toEmail)) {
+                return;
+            }
+            
+            const icp = {
+                id: Date.now().toString(),
+                fromEmail: user.email,
+                toEmail: toEmail,
+                fromCompany: user.company,
+                toCompany: toUser.company,
+                timestamp: new Date().toISOString()
+            };
+            
+            icps.push(icp);
+            saveData(STORAGE_KEYS.icps, icps);
+            
+            showToast('ICP marcado com sucesso!');
+            renderClientPage('radar');
+            
+            // Check if this created a match
+            const isMatch = icps.some(i => i.fromEmail === toEmail && i.toEmail === user.email);
+            if (isMatch) {
+                showToast(`🎉 Match confirmado com ${toUser.company}!`);
+            }
+        }
+        
+        function unmarkICP(toEmail) {
+            const user = getCurrentUser();
+            if (!user) return;
+            
+            if (confirm('Tem certeza que deseja desmarcar este ICP?')) {
+                const icps = getData(STORAGE_KEYS.icps);
+                const newICPs = icps.filter(i => !(i.fromEmail === user.email && i.toEmail === toEmail));
+                saveData(STORAGE_KEYS.icps, newICPs);
+                
+                showToast('ICP desmarcado.');
+                renderClientPage('icps');
+            }
+        }
+        
+        function openEditProfileModal() {
+            const user = getCurrentUser();
+            if (!user) return;
+            
+            const body = `
+                <form id="editProfileForm">
+                    <div class="form-group">
+                        <label>Nome</label>
+                        <input type="text" id="edit-name" value="${user.name}" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Telefone</label>
+                        <input type="tel" id="edit-phone" value="${user.phone}" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Cargo</label>
+                        <input type="text" id="edit-position" value="${user.position}" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Setor</label>
+                        <input type="text" id="edit-sector" value="${user.sector}" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Número de Funcionários</label>
+                        <select id="edit-employees" required>
+                            <option value="1-10" ${user.employees === '1-10' ? 'selected' : ''}>1–10</option>
+                            <option value="11-50" ${user.employees === '11-50' ? 'selected' : ''}>11–50</option>
+                            <option value="51-200" ${user.employees === '51-200' ? 'selected' : ''}>51–200</option>
+                            <option value="201-500" ${user.employees === '201-500' ? 'selected' : ''}>201–500</option>
+                            <option value="501-1000" ${user.employees === '501-1000' ? 'selected' : ''}>501–1000</option>
+                            <option value="1000+" ${user.employees === '1000+' ? 'selected' : ''}>1000+</option>
+                        </select>
+                    </div>
+                </form>
+            `;
+            
+            const footer = `
+                <button class="btn btn-secondary" onclick="closeModal()">Cancelar</button>
+                <button class="btn btn-primary" onclick="saveProfileEdit()">Salvar Alterações</button>
+            `;
+            
+            showModal('Editar Perfil', body, footer);
+        }
+        
+        function saveProfileEdit() {
+            const user = getCurrentUser();
+            if (!user) return;
+            
+            const users = getData(STORAGE_KEYS.users);
+            const userIndex = users.findIndex(u => u.email === user.email);
+            
+            users[userIndex].name = document.getElementById('edit-name').value;
+            users[userIndex].phone = document.getElementById('edit-phone').value;
+            users[userIndex].position = document.getElementById('edit-position').value;
+            users[userIndex].sector = document.getElementById('edit-sector').value;
+            users[userIndex].employees = document.getElementById('edit-employees').value;
+            
+            saveData(STORAGE_KEYS.users, users);
+            
+            showToast('Perfil atualizado com sucesso!');
+            closeModal();
+            renderClientPage('profile');
+            
+            // Update sidebar name
+            document.getElementById('sidebar-user-name').textContent = users[userIndex].name;
+        }
+        
+        function openChangePasswordModal() {
+            const body = `
+                <form id="changePasswordForm">
+                    <div class="form-group">
+                        <label>Senha Atual</label>
+                        <input type="password" id="current-password" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Nova Senha</label>
+                        <input type="password" id="new-password" minlength="6" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Confirmar Nova Senha</label>
+                        <input type="password" id="confirm-password" minlength="6" required>
+                    </div>
+                </form>
+            `;
+            
+            const footer = `
+                <button class="btn btn-secondary" onclick="closeModal()">Cancelar</button>
+                <button class="btn btn-primary" onclick="savePasswordChange()">Alterar Senha</button>
+            `;
+            
+            showModal('Alterar Senha', body, footer);
+        }
+        
+        function savePasswordChange() {
+            const user = getCurrentUser();
+            if (!user) return;
+            
+            const currentPassword = document.getElementById('current-password').value;
+            const newPassword = document.getElementById('new-password').value;
+            const confirmPassword = document.getElementById('confirm-password').value;
+            
+            if (currentPassword !== user.password) {
+                showToast('Senha atual incorreta!', true);
+                return;
+            }
+            
+            if (newPassword !== confirmPassword) {
+                showToast('As senhas não coincidem!', true);
+                return;
+            }
+            
+            const users = getData(STORAGE_KEYS.users);
+            const userIndex = users.findIndex(u => u.email === user.email);
+            users[userIndex].password = newPassword;
+            saveData(STORAGE_KEYS.users, users);
+            
+            showToast('Senha alterada com sucesso!');
+            closeModal();
+        }
+        
+        function confirmDeleteAccount() {
+            const body = `
+                <p style="color: var(--red); font-weight: 600; margin-bottom: 16px;">
+                    ⚠️ ATENÇÃO: Esta ação é permanente!
+                </p>
+                <p style="margin-bottom: 16px;">
+                    Ao excluir sua conta:
+                </p>
+                <ul style="margin-left: 20px; margin-bottom: 16px; color: var(--text-secondary);">
+                    <li>Todos os seus dados serão removidos</li>
+                    <li>Seus ICPs e matches serão perdidos</li>
+                    <li>Você não poderá recuperar sua conta</li>
+                </ul>
+                <p style="font-weight: 600;">
+                    Tem certeza que deseja continuar?
+                </p>
+            `;
+            
+            const footer = `
+                <button class="btn btn-secondary" onclick="closeModal()">Cancelar</button>
+                <button class="btn btn-danger" onclick="deleteAccount()">Sim, Excluir Conta</button>
+            `;
+            
+            showModal('Excluir Conta', body, footer);
+        }
+        
+        function deleteAccount() {
+            const user = getCurrentUser();
+            if (!user) return;
+            
+            // Remove user
+            const users = getData(STORAGE_KEYS.users);
+            const newUsers = users.filter(u => u.email !== user.email);
+            saveData(STORAGE_KEYS.users, newUsers);
+            
+            // Remove ICPs
+            const icps = getData(STORAGE_KEYS.icps);
+            const newICPs = icps.filter(i => i.fromEmail !== user.email && i.toEmail !== user.email);
+            saveData(STORAGE_KEYS.icps, newICPs);
+            
+            // Logout
+            sessionStorage.removeItem(STORAGE_KEYS.currentUser);
+            localStorage.removeItem(STORAGE_KEYS.rememberMe);
+            
+            showToast('Conta excluída com sucesso.');
+            closeModal();
+            showPage('landing');
+        }
+        
+        function copyToClipboard(text) {
+            navigator.clipboard.writeText(text).then(() => {
+                showToast('Email copiado!');
+            }).catch(() => {
+                showToast('Erro ao copiar email', true);
+            });
+        }
+        
+        // ADMIN PAGES RENDERING
+        
+        function renderAdminPage(pageName) {
+            const content = document.getElementById('admin-content');
+            
+            switch(pageName) {
+                case 'dashboard':
+                    content.innerHTML = renderAdminDashboard();
+                    break;
+                case 'participants':
+                    content.innerHTML = renderAdminParticipants();
+                    break;
+                case 'companies':
+                    content.innerHTML = renderAdminCompanies();
+                    break;
+                case 'icps':
+                    content.innerHTML = renderAdminICPs();
+                    break;
+                case 'matches':
+                    content.innerHTML = renderAdminMatches();
+                    break;
+                case 'reports':
+                    content.innerHTML = renderAdminReports();
+                    break;
+                case 'settings':
+                    content.innerHTML = renderAdminSettings();
+                    break;
+            }
+        }
+        
+        function renderAdminDashboard() {
+            const users = getData(STORAGE_KEYS.users);
+            const icps = getData(STORAGE_KEYS.icps);
+            const mutualMatches = calculateMutualMatches();
+            const companies = new Set(users.map(u => u.company));
+            
+            return `
+                <div class="container">
+                    <div class="page-header">
+                        <h1 class="page-title">Dashboard Admin</h1>
+                        <p class="page-subtitle">Visão geral do evento</p>
+                    </div>
+                    
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <div class="stat-number">${users.length}</div>
+                            <div class="stat-label">Participantes</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-number">${companies.size}</div>
+                            <div class="stat-label">Empresas</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-number">${icps.length}</div>
+                            <div class="stat-label">ICPs Marcados</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-number">${mutualMatches.length}</div>
+                            <div class="stat-label">Matches Mútuos</div>
+                        </div>
+                    </div>
+                    
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px;">
+                        <div class="card" style="cursor: pointer;" onclick="navigateTo('admin-participants')">
+                            <h3 style="margin-bottom: 10px;">👥 Participantes</h3>
+                            <p style="color: var(--text-secondary);">Gerenciar todos os participantes do evento</p>
+                        </div>
+                        
+                        <div class="card" style="cursor: pointer;" onclick="navigateTo('admin-companies')">
+                            <h3 style="margin-bottom: 10px;">🏢 Empresas</h3>
+                            <p style="color: var(--text-secondary);">Dados para prospecção posterior</p>
+                        </div>
+                        
+                        <div class="card" style="cursor: pointer;" onclick="navigateTo('admin-matches')">
+                            <h3 style="margin-bottom: 10px;">🤝 Matches</h3>
+                            <p style="color: var(--text-secondary);">Visualizar todas as conexões realizadas</p>
+                        </div>
+                        
+                        <div class="card" style="cursor: pointer;" onclick="navigateTo('admin-reports')">
+                            <h3 style="margin-bottom: 10px;">📈 Relatórios</h3>
+                            <p style="color: var(--text-secondary);">Insights e estatísticas detalhadas</p>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+        
+        function renderAdminParticipants() {
+            const users = getData(STORAGE_KEYS.users);
+            
+            return `
+                <div class="container">
+                    <div class="page-header">
+                        <h1 class="page-title">Participantes</h1>
+                        <p class="page-subtitle">Lista completa de participantes do evento</p>
+                        <div class="page-actions">
+                            <button class="btn btn-success" onclick="exportParticipantsCSV()">
+                                📥 Exportar CSV
+                            </button>
+                        </div>
+                    </div>
+                    
+                    ${users.length > 0 ? `
+                        <div class="search-box">
+                            <span class="search-icon">🔍</span>
+                            <input type="text" class="search-input" id="search-participants" placeholder="Buscar por nome, empresa, email..." onkeyup="filterParticipants()">
+                        </div>
+                        
+                        <div class="table-container">
+                            <table id="participants-table">
+                                <thead>
+                                    <tr>
+                                        <th>Nome</th>
+                                        <th>Email</th>
+                                        <th>Telefone</th>
+                                        <th>Empresa</th>
+                                        <th>Cargo</th>
+                                        <th>Setor</th>
+                                        <th>Funcionários</th>
+                                        <th>Dores</th>
+                                        <th>Ações</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    ${users.map(user => `
+                                        <tr data-search="${user.name.toLowerCase()} ${user.email.toLowerCase()} ${user.company.toLowerCase()}">
+                                            <td>${user.name}</td>
+                                            <td>${user.email}</td>
+                                            <td>${user.phone}</td>
+                                            <td><strong>${user.company}</strong></td>
+                                            <td>${user.position}</td>
+                                            <td>${user.sector}</td>
+                                            <td>${user.employees}</td>
+                                            <td><span class="badge badge-danger">${user.painPoints.length}</span></td>
+                                            <td>
+                                                <button class="btn btn-primary btn-sm" onclick="viewParticipantDetails('${user.email}')" style="margin-right: 4px;">👁️</button>
+                                                <button class="btn btn-secondary btn-sm" onclick="openEditParticipantModal('${user.email}')" style="margin-right: 4px;">✏️</button>
+                                                <button class="btn btn-danger btn-sm" onclick="confirmDeleteParticipant('${user.email}')">🗑️</button>
+                                            </td>
+                                        </tr>
+                                    `).join('')}
+                                </tbody>
+                            </table>
+                        </div>
+                    ` : `
+                        <div class="empty-state">
+                            <div class="empty-icon">👥</div>
+                            <p>Nenhum participante cadastrado ainda</p>
+                        </div>
+                    `}
+                </div>
+            `;
+        }
+        
+        function renderAdminCompanies() {
+            const users = getData(STORAGE_KEYS.users);
+            const companies = Array.from(new Set(users.map(u => u.company))).map(companyName => {
+                return users.find(u => u.company === companyName);
+            });
+            
+            return `
+                <div class="container">
+                    <div class="page-header">
+                        <h1 class="page-title">Empresas</h1>
+                        <p class="page-subtitle">Dados completos para prospecção</p>
+                        <div class="page-actions">
+                            <button class="btn btn-success" onclick="exportCompaniesCSV()">
+                                📥 Exportar CSV
+                            </button>
+                        </div>
+                    </div>
+                    
+                    ${companies.length > 0 ? `
+                        <div style="display: grid; gap: 20px;">
+                            ${companies.map(user => `
+                                <div class="card">
+                                    <h3 style="font-size: 1.4rem; color: var(--blue); margin-bottom: 12px;">${user.company}</h3>
+                                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px;">
+                                        <div>
+                                            <strong style="color: var(--text-secondary);">Contato:</strong>
+                                            <p>${user.name}</p>
+                                        </div>
+                                        <div>
+                                            <strong style="color: var(--text-secondary);">Cargo:</strong>
+                                            <p>${user.position}</p>
+                                        </div>
+                                        <div>
+                                            <strong style="color: var(--text-secondary);">Email:</strong>
+                                            <p>${user.email}</p>
+                                        </div>
+                                        <div>
+                                            <strong style="color: var(--text-secondary);">Telefone:</strong>
+                                            <p>${user.phone}</p>
+                                        </div>
+                                        <div>
+                                            <strong style="color: var(--text-secondary);">Setor:</strong>
+                                            <p>${user.sector}</p>
+                                        </div>
+                                        <div>
+                                            <strong style="color: var(--text-secondary);">Funcionários:</strong>
+                                            <p>${user.employees}</p>
+                                        </div>
+                                    </div>
+                                    
+                                    ${user.painPoints.length > 0 ? `
+                                        <div style="margin-top: 16px; padding: 16px; background: rgba(239, 68, 68, 0.05); border: 1px solid rgba(239, 68, 68, 0.2); border-radius: 10px;">
+                                            <strong style="color: var(--red);">Dores Identificadas:</strong>
+                                            <ul style="margin-top: 8px; margin-left: 20px; color: var(--text-secondary);">
+                                                ${user.painPoints.map(pain => `<li>${pain}</li>`).join('')}
+                                            </ul>
+                                        </div>
+                                    ` : ''}
+                                </div>
+                            `).join('')}
+                        </div>
+                    ` : `
+                        <div class="empty-state">
+                            <div class="empty-icon">🏢</div>
+                            <p>Nenhuma empresa cadastrada ainda</p>
+                        </div>
+                    `}
+                </div>
+            `;
+        }
+        
+        function renderAdminICPs() {
+            const icps = getData(STORAGE_KEYS.icps);
+            
+            return `
+                <div class="container">
+                    <div class="page-header">
+                        <h1 class="page-title">ICPs Marcados</h1>
+                        <p class="page-subtitle">Mapa completo de interesses</p>
+                        <div class="page-actions">
+                            <button class="btn btn-success" onclick="exportICPsCSV()">
+                                📥 Exportar CSV
+                            </button>
+                        </div>
+                    </div>
+                    
+                    ${icps.length > 0 ? `
+                        <div style="display: grid; gap: 12px;">
+                            ${icps.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp)).map(icp => `
+                                <div class="card" style="padding: 16px;">
+                                    <div style="display: flex; align-items: center; flex-wrap: wrap; gap: 12px;">
+                                        <span style="color: var(--accent); font-weight: 600;">${icp.fromCompany}</span>
+                                        <span style="color: var(--blue); font-size: 1.2rem;">→</span>
+                                        <span style="color: var(--text-secondary);">marcou como ICP</span>
+                                        <span style="color: var(--blue); font-size: 1.2rem;">→</span>
+                                        <span style="color: var(--accent); font-weight: 600;">${icp.toCompany}</span>
+                                        <span class="badge badge-info" style="margin-left: auto;">${new Date(icp.timestamp).toLocaleDateString('pt-BR')}</span>
+                                    </div>
+                                </div>
+                            `).join('')}
+                        </div>
+                    ` : `
+                        <div class="empty-state">
+                            <div class="empty-icon">🎯</div>
+                            <p>Nenhum ICP marcado ainda</p>
+                        </div>
+                    `}
+                </div>
+            `;
+        }
+        
+        function renderAdminMatches() {
+            const mutualMatches = calculateMutualMatches();
+            const uniqueMatches = [];
+            
+            mutualMatches.forEach(match => {
+                if (!uniqueMatches.some(m => 
+                    (m.fromCompany === match.fromCompany && m.toCompany === match.toCompany) ||
+                    (m.fromCompany === match.toCompany && m.toCompany === match.fromCompany)
+                )) {
+                    uniqueMatches.push(match);
+                }
+            });
+            
+            return `
+                <div class="container">
+                    <div class="page-header">
+                        <h1 class="page-title">Matches Mútuos</h1>
+                        <p class="page-subtitle">Conexões confirmadas (interesse recíproco)</p>
+                        <div class="page-actions">
+                            <button class="btn btn-success" onclick="exportMatchesCSV()">
+                                📥 Exportar CSV
+                            </button>
+                        </div>
+                    </div>
+                    
+                    ${uniqueMatches.length > 0 ? `
+                        <div style="display: grid; gap: 16px;">
+                            ${uniqueMatches.map(match => `
+                                <div class="card" style="border: 2px solid var(--green);">
+                                    <div style="display: flex; align-items: center; flex-wrap: wrap; gap: 12px;">
+                                        <span class="badge badge-success">✓ Match Confirmado</span>
+                                        <span style="color: var(--green); font-weight: 600; font-size: 1.1rem;">${match.fromCompany}</span>
+                                        <span style="color: var(--blue); font-size: 1.4rem;">⟷</span>
+                                        <span style="color: var(--green); font-weight: 600; font-size: 1.1rem;">${match.toCompany}</span>
+                                    </div>
+                                    <p style="color: var(--text-secondary); margin-top: 8px; font-size: 0.9rem;">
+                                        Ambas as empresas demonstraram interesse mútuo
+                                    </p>
+                                </div>
+                            `).join('')}
+                        </div>
+                    ` : `
+                        <div class="empty-state">
+                            <div class="empty-icon">🤝</div>
+                            <p>Nenhum match mútuo ainda</p>
+                        </div>
+                    `}
+                </div>
+            `;
+        }
+        
+        function renderAdminReports() {
+            const users = getData(STORAGE_KEYS.users);
+            const icps = getData(STORAGE_KEYS.icps);
+            
+            // Count pain points
+            const painPointsCount = {};
+            users.forEach(user => {
+                user.painPoints.forEach(pain => {
+                    painPointsCount[pain] = (painPointsCount[pain] || 0) + 1;
+                });
+            });
+            
+            const sortedPains = Object.entries(painPointsCount).sort((a, b) => b[1] - a[1]);
+            
+            // Count sectors
+            const sectorsCount = {};
+            users.forEach(user => {
+                sectorsCount[user.sector] = (sectorsCount[user.sector] || 0) + 1;
+            });
+            
+            const sortedSectors = Object.entries(sectorsCount).sort((a, b) => b[1] - a[1]);
+            
+            // Calculate engagement
+            const avgICPsPerUser = users.length > 0 ? (icps.length / users.length).toFixed(1) : 0;
+            const mutualMatches = calculateMutualMatches();
+            const matchRate = icps.length > 0 ? ((mutualMatches.length / icps.length) * 100).toFixed(1) : 0;
+            
+            return `
+                <div class="container">
+                    <div class="page-header">
+                        <h1 class="page-title">Relatórios</h1>
+                        <p class="page-subtitle">Insights e estatísticas do evento</p>
+                    </div>
+                    
+                    <div class="card">
+                        <h3 style="margin-bottom: 20px;">📊 Métricas de Engajamento</h3>
+                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px;">
+                            <div>
+                                <p style="font-size: 2rem; font-weight: 700; color: var(--blue);">${avgICPsPerUser}</p>
+                                <p style="color: var(--text-secondary);">Média de ICPs por participante</p>
+                            </div>
+                            <div>
+                                <p style="font-size: 2rem; font-weight: 700; color: var(--green);">${matchRate}%</p>
+                                <p style="color: var(--text-secondary);">Taxa de match</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="card">
+                        <h3 style="margin-bottom: 20px;">⚠️ Dores Mais Comuns</h3>
+                        ${sortedPains.length > 0 ? `
+                            <div style="display: grid; gap: 12px;">
+                                ${sortedPains.map(([pain, count]) => `
+                                    <div style="display: flex; justify-content: space-between; align-items: center; padding: 12px; background: rgba(239, 68, 68, 0.05); border: 1px solid rgba(239, 68, 68, 0.2); border-radius: 8px;">
+                                        <span>${pain}</span>
+                                        <span class="badge badge-danger">${count} empresa${count > 1 ? 's' : ''}</span>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        ` : '<p style="color: var(--text-secondary);">Nenhuma dor identificada ainda.</p>'}
+                    </div>
+                    
+                    <div class="card">
+                        <h3 style="margin-bottom: 20px;">🏢 Setores Presentes</h3>
+                        ${sortedSectors.length > 0 ? `
+                            <div style="display: grid; gap: 12px;">
+                                ${sortedSectors.map(([sector, count]) => `
+                                    <div style="display: flex; justify-content: between; align-items: center; padding: 12px; background: rgba(107, 181, 232, 0.05); border: 1px solid rgba(107, 181, 232, 0.2); border-radius: 8px;">
+                                        <span>${sector}</span>
+                                        <span class="badge badge-info" style="margin-left: auto;">${count} empresa${count > 1 ? 's' : ''}</span>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        ` : '<p style="color: var(--text-secondary);">Nenhum setor cadastrado ainda.</p>'}
+                    </div>
+                </div>
+            `;
+        }
+        
+        function renderAdminSettings() {
+            return `
+                <div class="container">
+                    <div class="page-header">
+                        <h1 class="page-title">Configurações Admin</h1>
+                        <p class="page-subtitle">Gerenciar configurações do sistema</p>
+                    </div>
+                    
+                    <div class="card">
+                        <h3 style="margin-bottom: 16px;">⚠️ Zona de Perigo</h3>
+                        <p style="color: var(--text-secondary); margin-bottom: 20px;">
+                            Atenção: Estas ações não podem ser desfeitas.
+                        </p>
+                        <button class="btn btn-danger" onclick="confirmClearAllData()">
+                            🗑️ Limpar Todos os Dados do Evento
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+        
+        // ADMIN ACTIONS
+        
+        function filterParticipants() {
+            const searchTerm = document.getElementById('search-participants').value.toLowerCase();
+            const rows = document.querySelectorAll('#participants-table tbody tr');
+            
+            rows.forEach(row => {
+                const searchData = row.getAttribute('data-search');
+                if (searchData.includes(searchTerm)) {
+                    row.style.display = '';
+                } else {
+                    row.style.display = 'none';
+                }
+            });
+        }
+        
+        function viewParticipantDetails(email) {
+            const users = getData(STORAGE_KEYS.users);
+            const user = users.find(u => u.email === email);
+            if (!user) return;
+            
+            const body = `
+                <div style="display: grid; gap: 16px;">
+                    <div>
+                        <strong style="color: var(--text-secondary);">Nome:</strong>
+                        <p>${user.name}</p>
+                    </div>
+                    <div>
+                        <strong style="color: var(--text-secondary);">Email:</strong>
+                        <p>${user.email}</p>
+                    </div>
+                    <div>
+                        <strong style="color: var(--text-secondary);">Telefone:</strong>
+                        <p>${user.phone}</p>
+                    </div>
+                    <div>
+                        <strong style="color: var(--text-secondary);">Empresa:</strong>
+                        <p>${user.company}</p>
+                    </div>
+                    <div>
+                        <strong style="color: var(--text-secondary);">Cargo:</strong>
+                        <p>${user.position}</p>
+                    </div>
+                    <div>
+                        <strong style="color: var(--text-secondary);">Setor:</strong>
+                        <p>${user.sector}</p>
+                    </div>
+                    <div>
+                        <strong style="color: var(--text-secondary);">Funcionários:</strong>
+                        <p>${user.employees}</p>
+                    </div>
+                    <div>
+                        <strong style="color: var(--text-secondary);">Dores Identificadas:</strong>
+                        ${user.painPoints.length > 0 ? `
+                            <ul style="margin-top: 8px; margin-left: 20px;">
+                                ${user.painPoints.map(pain => `<li>${pain}</li>`).join('')}
+                            </ul>
+                        ` : '<p>Nenhuma</p>'}
+                    </div>
+                </div>
+            `;
+            
+            const footer = `
+                <button class="btn btn-primary" onclick="closeModal()">Fechar</button>
+            `;
+            
+            showModal(`Detalhes - ${user.company}`, body, footer);
+        }
+        
+        function openEditParticipantModal(email) {
+            const users = getData(STORAGE_KEYS.users);
+            const user = users.find(u => u.email === email);
+            if (!user) return;
+            
+            const body = `
+                <form id="editParticipantForm">
+                    <input type="hidden" id="edit-user-email" value="${user.email}">
+                    <div class="form-group">
+                        <label>Nome</label>
+                        <input type="text" id="edit-user-name" value="${user.name}" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Telefone</label>
+                        <input type="tel" id="edit-user-phone" value="${user.phone}" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Empresa</label>
+                        <input type="text" id="edit-user-company" value="${user.company}" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Cargo</label>
+                        <input type="text" id="edit-user-position" value="${user.position}" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Setor</label>
+                        <input type="text" id="edit-user-sector" value="${user.sector}" required>
+                    </div>
+                </form>
+            `;
+            
+            const footer = `
+                <button class="btn btn-secondary" onclick="closeModal()">Cancelar</button>
+                <button class="btn btn-primary" onclick="saveParticipantEdit()">Salvar</button>
+            `;
+            
+            showModal('Editar Participante', body, footer);
+        }
+        
+        function saveParticipantEdit() {
+            const email = document.getElementById('edit-user-email').value;
+            const users = getData(STORAGE_KEYS.users);
+            const userIndex = users.findIndex(u => u.email === email);
+            
+            if (userIndex === -1) return;
+            
+            users[userIndex].name = document.getElementById('edit-user-name').value;
+            users[userIndex].phone = document.getElementById('edit-user-phone').value;
+            users[userIndex].company = document.getElementById('edit-user-company').value;
+            users[userIndex].position = document.getElementById('edit-user-position').value;
+            users[userIndex].sector = document.getElementById('edit-user-sector').value;
+            
+            saveData(STORAGE_KEYS.users, users);
+            
+            showToast('Participante atualizado!');
+            closeModal();
+            renderAdminPage('participants');
+        }
+        
+        function confirmDeleteParticipant(email) {
+            const users = getData(STORAGE_KEYS.users);
+            const user = users.find(u => u.email === email);
+            if (!user) return;
+            
+            const body = `
+                <p style="margin-bottom: 16px;">
+                    Tem certeza que deseja excluir o participante:
+                </p>
+                <p style="font-weight: 600; color: var(--red); margin-bottom: 16px;">
+                    ${user.name} (${user.company})
+                </p>
+                <p style="color: var(--text-secondary);">
+                    Todos os ICPs e matches relacionados também serão removidos.
+                </p>
+            `;
+            
+            const footer = `
+                <button class="btn btn-secondary" onclick="closeModal()">Cancelar</button>
+                <button class="btn btn-danger" onclick="deleteParticipant('${email}')">Excluir</button>
+            `;
+            
+            showModal('Confirmar Exclusão', body, footer);
+        }
+        
+        function deleteParticipant(email) {
+            // Remove user
+            const users = getData(STORAGE_KEYS.users);
+            const newUsers = users.filter(u => u.email !== email);
+            saveData(STORAGE_KEYS.users, newUsers);
+            
+            // Remove ICPs
+            const icps = getData(STORAGE_KEYS.icps);
+            const newICPs = icps.filter(i => i.fromEmail !== email && i.toEmail !== email);
+            saveData(STORAGE_KEYS.icps, newICPs);
+            
+            showToast('Participante excluído!');
+            closeModal();
+            renderAdminPage('participants');
+        }
+        
+        function confirmClearAllData() {
+            const body = `
+                <p style="color: var(--red); font-weight: 600; margin-bottom: 16px;">
+                    ⚠️ ATENÇÃO: Esta ação é IRREVERSÍVEL!
+                </p>
+                <p style="margin-bottom: 16px;">
+                    Ao limpar todos os dados:
+                </p>
+                <ul style="margin-left: 20px; margin-bottom: 16px; color: var(--text-secondary);">
+                    <li>Todos os participantes serão removidos</li>
+                    <li>Todas as empresas serão removidas</li>
+                    <li>Todos os ICPs e matches serão perdidos</li>
+                    <li>O evento será reiniciado do zero</li>
+                </ul>
+                <p style="font-weight: 600;">
+                    Tem certeza absoluta que deseja continuar?
+                </p>
+            `;
+            
+            const footer = `
+                <button class="btn btn-secondary" onclick="closeModal()">Cancelar</button>
+                <button class="btn btn-danger" onclick="clearAllData()">Sim, Limpar Tudo</button>
+            `;
+            
+            showModal('Limpar Todos os Dados', body, footer);
+        }
+        
+        function clearAllData() {
+            localStorage.removeItem(STORAGE_KEYS.users);
+            localStorage.removeItem(STORAGE_KEYS.icps);
+            localStorage.removeItem(STORAGE_KEYS.rememberMe);
+            sessionStorage.removeItem(STORAGE_KEYS.currentUser);
+            
+            showToast('Todos os dados foram limpos!');
+            closeModal();
+            renderAdminPage('dashboard');
+        }
+        
+        // EXPORT FUNCTIONS
+        
+        function exportParticipantsCSV() {
+            const users = getData(STORAGE_KEYS.users);
+            
+            const csv = [
+                ['Nome', 'Email', 'Telefone', 'Empresa', 'Cargo', 'Setor', 'Funcionários', 'Dores', 'Data Cadastro'],
+                ...users.map(u => [
+                    u.name,
+                    u.email,
+                    u.phone,
+                    u.company,
+                    u.position,
+                    u.sector,
+                    u.employees,
+                    u.painPoints.join('; '),
+                    new Date(u.timestamp).toLocaleString('pt-BR')
+                ])
+            ].map(row => row.join(',')).join('\n');
+            
+            downloadCSV(csv, 'participantes_meta_first.csv');
+        }
+        
+        function exportCompaniesCSV() {
+            const users = getData(STORAGE_KEYS.users);
+            const companies = Array.from(new Set(users.map(u => u.company))).map(companyName => {
+                return users.find(u => u.company === companyName);
+            });
+            
+            const csv = [
+                ['Empresa', 'Contato', 'Cargo', 'Email', 'Telefone', 'Setor', 'Funcionários', 'Dores'],
+                ...companies.map(u => [
+                    u.company,
+                    u.name,
+                    u.position,
+                    u.email,
+                    u.phone,
+                    u.sector,
+                    u.employees,
+                    u.painPoints.join('; ')
+                ])
+            ].map(row => row.join(',')).join('\n');
+            
+            downloadCSV(csv, 'empresas_meta_first.csv');
+        }
+        
+        function exportICPsCSV() {
+            const icps = getData(STORAGE_KEYS.icps);
+            
+            const csv = [
+                ['Empresa Origem', 'Empresa Destino', 'Data'],
+                ...icps.map(i => [
+                    i.fromCompany,
+                    i.toCompany,
+                    new Date(i.timestamp).toLocaleString('pt-BR')
+                ])
+            ].map(row => row.join(',')).join('\n');
+            
+            downloadCSV(csv, 'icps_meta_first.csv');
+        }
+        
+        function exportMatchesCSV() {
+            const users = getData(STORAGE_KEYS.users);
+            const mutualMatches = calculateMutualMatches();
+            const uniqueMatches = [];
+            
+            mutualMatches.forEach(match => {
+                if (!uniqueMatches.some(m => 
+                    (m.fromEmail === match.fromEmail && m.toEmail === match.toEmail) ||
+                    (m.fromEmail === match.toEmail && m.toEmail === match.fromEmail)
+                )) {
+                    uniqueMatches.push(match);
+                }
+            });
+            
+            const csv = [
+                ['Empresa 1', 'Email 1', 'Empresa 2', 'Email 2', 'Data Match'],
+                ...uniqueMatches.map(m => {
+                    const user1 = users.find(u => u.email === m.fromEmail);
+                    const user2 = users.find(u => u.email === m.toEmail);
+                    return [
+                        m.fromCompany,
+                        user1 ? user1.email : m.fromEmail,
+                        m.toCompany,
+                        user2 ? user2.email : m.toEmail,
+                        new Date(m.timestamp).toLocaleString('pt-BR')
+                    ];
+                })
+            ].map(row => row.join(',')).join('\n');
+            
+            downloadCSV(csv, 'matches_meta_first.csv');
+        }
+        
+        function downloadCSV(csvContent, filename) {
+            const BOM = '\uFEFF';
+            const blob = new Blob([BOM + csvContent], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            const url = URL.createObjectURL(blob);
+            
+            link.setAttribute('href', url);
+            link.setAttribute('download', filename);
+            link.style.visibility = 'hidden';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            
+            showToast('CSV exportado com sucesso!');
+        }
         
     </script>
 </body>
