@@ -1,0 +1,1470 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Experiência Meta First - Sistema Completo</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --blue: #6BB5E8;
+            --purple: #9B2FC9;
+            --dark-bg: #080810;
+            --card-bg: #0F0F1E;
+            --card-bg-alt: #15152A;
+            --border-color: rgba(107, 181, 232, 0.2);
+            --text-primary: #FFFFFF;
+            --text-secondary: #A0A8C0;
+            --accent: #7EC8F0;
+            --green: #22c55e;
+            --red: #ef4444;
+            --orange: #f97316;
+            --sidebar-width: 280px;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--dark-bg);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle at 20% 80%, rgba(107, 181, 232, 0.08) 0%, transparent 50%),
+                        radial-gradient(circle at 80% 20%, rgba(155, 47, 201, 0.08) 0%, transparent 50%);
+            z-index: -1;
+            animation: gradientShift 15s ease infinite;
+        }
+
+        @keyframes gradientShift {
+            0%, 100% { transform: translate(0, 0); }
+            50% { transform: translate(5%, 5%); }
+        }
+
+        /* Page System */
+        .page {
+            display: none;
+            animation: fadeIn 0.5s ease;
+        }
+
+        .page.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Layout with Sidebar */
+        .app-layout {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            width: var(--sidebar-width);
+            background: var(--card-bg);
+            border-right: 1px solid var(--border-color);
+            position: fixed;
+            left: 0;
+            top: 0;
+            height: 100vh;
+            overflow-y: auto;
+            z-index: 1000;
+            transition: transform 0.3s ease;
+        }
+
+        .sidebar.hidden {
+            transform: translateX(-100%);
+        }
+
+        .sidebar-header {
+            padding: 30px 20px;
+            border-bottom: 1px solid var(--border-color);
+            text-align: center;
+        }
+
+        .sidebar-logo {
+            font-size: 1.5rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, var(--blue), var(--purple));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .sidebar-user {
+            margin-top: 10px;
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+        }
+
+        .sidebar-nav {
+            padding: 20px 0;
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 14px 20px;
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border-left: 3px solid transparent;
+        }
+
+        .nav-item:hover {
+            background: rgba(107, 181, 232, 0.05);
+            color: var(--text-primary);
+            border-left-color: var(--blue);
+        }
+
+        .nav-item.active {
+            background: linear-gradient(90deg, rgba(107, 181, 232, 0.1), transparent);
+            color: var(--blue);
+            border-left-color: var(--blue);
+        }
+
+        .nav-icon {
+            font-size: 1.2rem;
+            width: 24px;
+            text-align: center;
+        }
+
+        /* Main Content */
+        .main-content {
+            flex: 1;
+            margin-left: var(--sidebar-width);
+            transition: margin-left 0.3s ease;
+        }
+
+        .main-content.expanded {
+            margin-left: 0;
+        }
+
+        .mobile-header {
+            display: none;
+            background: var(--card-bg);
+            border-bottom: 1px solid var(--border-color);
+            padding: 15px 20px;
+            position: sticky;
+            top: 0;
+            z-index: 999;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .hamburger {
+            cursor: pointer;
+            font-size: 1.5rem;
+        }
+
+        /* Container */
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 40px 20px;
+        }
+
+        /* Page Header */
+        .page-header {
+            margin-bottom: 40px;
+        }
+
+        .page-title {
+            font-size: 2rem;
+            font-weight: 700;
+            margin-bottom: 10px;
+        }
+
+        .page-subtitle {
+            color: var(--text-secondary);
+            font-size: 1rem;
+        }
+
+        .page-actions {
+            display: flex;
+            gap: 12px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+
+        /* Buttons */
+        .btn {
+            padding: 12px 24px;
+            border-radius: 10px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: none;
+            font-size: 0.95rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--blue), var(--purple));
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(107, 181, 232, 0.3);
+        }
+
+        .btn-secondary {
+            background: transparent;
+            border: 2px solid var(--border-color);
+            color: var(--text-primary);
+        }
+
+        .btn-secondary:hover {
+            border-color: var(--blue);
+            background: rgba(107, 181, 232, 0.1);
+        }
+
+        .btn-danger {
+            background: rgba(239, 68, 68, 0.1);
+            color: var(--red);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+        }
+
+        .btn-danger:hover {
+            background: rgba(239, 68, 68, 0.2);
+        }
+
+        .btn-success {
+            background: rgba(34, 197, 94, 0.1);
+            color: var(--green);
+            border: 1px solid rgba(34, 197, 94, 0.3);
+        }
+
+        .btn-success:hover {
+            background: rgba(34, 197, 94, 0.2);
+        }
+
+        .btn-sm {
+            padding: 8px 16px;
+            font-size: 0.85rem;
+        }
+
+        /* Cards */
+        .card {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 24px;
+            margin-bottom: 20px;
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .card-title {
+            font-size: 1.3rem;
+            font-weight: 700;
+        }
+
+        /* Stats Grid */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 16px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 24px;
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 24px rgba(107, 181, 232, 0.15);
+        }
+
+        .stat-number {
+            font-size: 2.5rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, var(--blue), var(--purple));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .stat-label {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+            margin-top: 8px;
+        }
+
+        /* Table */
+        .table-container {
+            overflow-x: auto;
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        thead {
+            background: var(--card-bg-alt);
+        }
+
+        th {
+            padding: 16px;
+            text-align: left;
+            font-weight: 600;
+            color: var(--text-primary);
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        td {
+            padding: 16px;
+            border-bottom: 1px solid var(--border-color);
+            color: var(--text-secondary);
+        }
+
+        tr:hover {
+            background: rgba(107, 181, 232, 0.05);
+        }
+
+        /* Form Elements */
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: var(--text-primary);
+            font-size: 0.95rem;
+        }
+
+        input[type="text"],
+        input[type="email"],
+        input[type="password"],
+        input[type="tel"],
+        select,
+        textarea {
+            width: 100%;
+            padding: 12px 16px;
+            background: var(--card-bg-alt);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            color: var(--text-primary);
+            font-size: 1rem;
+            transition: all 0.3s ease;
+            font-family: 'Inter', sans-serif;
+        }
+
+        input:focus,
+        select:focus,
+        textarea:focus {
+            outline: none;
+            border-color: var(--blue);
+            box-shadow: 0 0 0 3px rgba(107, 181, 232, 0.1);
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 100px;
+        }
+
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            z-index: 2000;
+            align-items: center;
+            justify-content: center;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 30px;
+            max-width: 500px;
+            width: 90%;
+            max-height: 80vh;
+            overflow-y: auto;
+            animation: slideUp 0.3s ease;
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(50px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .modal-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+        }
+
+        .modal-close {
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: var(--text-secondary);
+            transition: color 0.3s ease;
+        }
+
+        .modal-close:hover {
+            color: var(--text-primary);
+        }
+
+        .modal-body {
+            margin-bottom: 20px;
+        }
+
+        .modal-footer {
+            display: flex;
+            gap: 12px;
+            justify-content: flex-end;
+        }
+
+        /* Toast Notification */
+        .toast {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: linear-gradient(135deg, var(--green), var(--blue));
+            color: white;
+            padding: 16px 24px;
+            border-radius: 12px;
+            box-shadow: 0 8px 24px rgba(34, 197, 94, 0.4);
+            z-index: 3000;
+            display: none;
+            animation: slideInRight 0.5s ease;
+        }
+
+        .toast.active {
+            display: block;
+        }
+
+        .toast.error {
+            background: linear-gradient(135deg, var(--red), var(--orange));
+        }
+
+        @keyframes slideInRight {
+            from {
+                transform: translateX(400px);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        /* Badge */
+        .badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+
+        .badge-success {
+            background: rgba(34, 197, 94, 0.15);
+            color: var(--green);
+            border: 1px solid rgba(34, 197, 94, 0.3);
+        }
+
+        .badge-danger {
+            background: rgba(239, 68, 68, 0.15);
+            color: var(--red);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+        }
+
+        .badge-info {
+            background: rgba(107, 181, 232, 0.15);
+            color: var(--blue);
+            border: 1px solid rgba(107, 181, 232, 0.3);
+        }
+
+        /* Empty State */
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: var(--text-secondary);
+        }
+
+        .empty-icon {
+            font-size: 4rem;
+            margin-bottom: 20px;
+            opacity: 0.3;
+        }
+
+        /* Loading */
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Search Box */
+        .search-box {
+            position: relative;
+            margin-bottom: 20px;
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 12px 16px 12px 45px;
+            background: var(--card-bg-alt);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            color: var(--text-primary);
+        }
+
+        .search-icon {
+            position: absolute;
+            left: 16px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-secondary);
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .sidebar {
+                transform: translateX(-100%);
+            }
+
+            .sidebar.mobile-open {
+                transform: translateX(0);
+            }
+
+            .main-content {
+                margin-left: 0;
+            }
+
+            .mobile-header {
+                display: flex;
+            }
+
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .page-actions {
+                flex-direction: column;
+            }
+
+            .btn {
+                width: 100%;
+                justify-content: center;
+            }
+
+            .table-container {
+                font-size: 0.85rem;
+            }
+
+            th, td {
+                padding: 12px 8px;
+            }
+        }
+
+        /* Public Pages (Landing, Login, Register) */
+        .public-page {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 40px 20px;
+        }
+
+        .public-container {
+            max-width: 500px;
+            width: 100%;
+        }
+
+        .logo {
+            width: 100px;
+            height: 100px;
+            margin: 0 auto 30px;
+            position: relative;
+            animation: logoFloat 3s ease-in-out infinite;
+        }
+
+        @keyframes logoFloat {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        .logo svg {
+            width: 100%;
+            height: 100%;
+            filter: drop-shadow(0 4px 20px rgba(107, 181, 232, 0.3));
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, var(--blue), var(--purple));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            text-align: center;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: var(--text-secondary);
+            margin-bottom: 30px;
+        }
+
+        /* Diagnostic Questions */
+        .question-card {
+            background: var(--card-bg-alt);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 16px;
+        }
+
+        .question-text {
+            font-size: 1rem;
+            margin-bottom: 12px;
+            line-height: 1.5;
+        }
+
+        .yn-buttons {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .yn-btn {
+            padding: 10px;
+            border: 2px solid var(--border-color);
+            border-radius: 8px;
+            background: transparent;
+            color: var(--text-secondary);
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .yn-btn.selected-yes {
+            background: rgba(34, 197, 94, 0.15);
+            border-color: var(--green);
+            color: var(--green);
+        }
+
+        .yn-btn.selected-no {
+            background: rgba(239, 68, 68, 0.15);
+            border-color: var(--red);
+            color: var(--red);
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: var(--card-bg);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--border-color);
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--blue);
+        }
+    </style>
+</head>
+<body>
+    
+    <!-- Toast Notification -->
+    <div id="toast" class="toast"></div>
+
+    <!-- PÁGINAS PÚBLICAS -->
+    
+    <!-- Landing Page -->
+    <div id="page-landing" class="page active">
+        <div class="public-page">
+            <div class="public-container" style="text-align: center;">
+                <div class="logo">
+                    <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+                        <defs>
+                            <linearGradient id="logoGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" style="stop-color:#6BB5E8;stop-opacity:1" />
+                                <stop offset="100%" style="stop-color:#9B2FC9;stop-opacity:1" />
+                            </linearGradient>
+                        </defs>
+                        <path d="M20,80 L20,20 L35,35 L50,20 L65,35 L80,20 L80,80 L65,65 L50,80 L35,65 Z" 
+                              fill="url(#logoGradient)" stroke="white" stroke-width="2"/>
+                    </svg>
+                </div>
+                <h1>Experiência Meta First</h1>
+                <p class="subtitle">Conecte empresas e gere oportunidades comerciais reais</p>
+                
+                <div style="max-width: 400px; margin: 0 auto;">
+                    <button class="btn btn-primary" style="width: 100%; margin-bottom: 12px;" onclick="showPage('register')">
+                        Criar Conta
+                    </button>
+                    <button class="btn btn-secondary" style="width: 100%;" onclick="showPage('login')">
+                        Já tenho conta
+                    </button>
+                </div>
+                
+                <div style="margin-top: 60px; padding: 30px; background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 16px;">
+                    <div id="qrcode" style="display: inline-block; padding: 15px; background: white; border-radius: 12px;"></div>
+                    <p style="color: var(--text-secondary); font-size: 0.9rem; margin-top: 15px;">Escaneie para acessar</p>
+                </div>
+                
+                <p style="margin-top: 40px; color: var(--accent); font-size: 1.1rem; font-weight: 600;">
+                    🎯 <span id="landing-matches">0</span> matches realizados
+                </p>
+                
+                <a href="#" onclick="showPage('admin-login'); return false;" style="display: inline-block; margin-top: 30px; color: var(--text-secondary); font-size: 0.9rem; opacity: 0.5;">
+                    Painel Admin
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Login Page -->
+    <div id="page-login" class="page">
+        <div class="public-page">
+            <div class="public-container">
+                <div style="text-align: center; margin-bottom: 30px;">
+                    <h2 style="font-size: 2rem; margin-bottom: 10px;">Bem-vindo de volta!</h2>
+                    <p class="subtitle">Entre com suas credenciais</p>
+                </div>
+                
+                <div class="card">
+                    <form id="loginForm">
+                        <div class="form-group">
+                            <label for="login-email">Email</label>
+                            <input type="email" id="login-email" required>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="login-password">Senha</label>
+                            <input type="password" id="login-password" required>
+                        </div>
+                        
+                        <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 20px;">
+                            <input type="checkbox" id="remember-me" style="width: auto; accent-color: var(--blue);">
+                            <label for="remember-me" style="margin: 0; cursor: pointer;">Lembrar senha</label>
+                        </div>
+                        
+                        <button type="submit" class="btn btn-primary" style="width: 100%;">
+                            Entrar
+                        </button>
+                        
+                        <button type="button" class="btn btn-secondary" style="width: 100%; margin-top: 12px;" onclick="showPage('landing')">
+                            Voltar
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Register Page -->
+    <div id="page-register" class="page">
+        <div class="public-page">
+            <div class="public-container">
+                <div style="text-align: center; margin-bottom: 30px;">
+                    <h2 style="font-size: 2rem; margin-bottom: 10px;">Criar Conta</h2>
+                    <p class="subtitle">Preencha para participar do evento</p>
+                </div>
+                
+                <form id="registerForm">
+                    <div class="card">
+                        <h3 style="margin-bottom: 20px;">🔐 Dados de Acesso</h3>
+                        
+                        <div class="form-group">
+                            <label for="reg-email">Email (será seu login)</label>
+                            <input type="email" id="reg-email" required>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="reg-password">Senha (mínimo 6 caracteres)</label>
+                            <input type="password" id="reg-password" minlength="6" required>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="reg-password-confirm">Confirmar Senha</label>
+                            <input type="password" id="reg-password-confirm" minlength="6" required>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <h3 style="margin-bottom: 20px;">🏢 Dados Pessoais e da Empresa</h3>
+                        
+                        <div class="form-group">
+                            <label for="reg-name">Nome Completo</label>
+                            <input type="text" id="reg-name" required>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="reg-phone">Telefone</label>
+                            <input type="tel" id="reg-phone" placeholder="(00) 00000-0000" required>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="reg-position">Cargo</label>
+                            <input type="text" id="reg-position" required>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="reg-company">Empresa</label>
+                            <input type="text" id="reg-company" required>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="reg-sector">Setor da Empresa</label>
+                            <input type="text" id="reg-sector" placeholder="Ex: Tecnologia, Varejo, Serviços..." required>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="reg-employees">Número de Funcionários</label>
+                            <select id="reg-employees" required>
+                                <option value="">Selecione...</option>
+                                <option value="1-10">1–10</option>
+                                <option value="11-50">11–50</option>
+                                <option value="51-200">51–200</option>
+                                <option value="201-500">201–500</option>
+                                <option value="501-1000">501–1000</option>
+                                <option value="1000+">1000+</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <h3 style="margin-bottom: 10px;">📊 Diagnóstico Comercial</h3>
+                        <p style="text-align: center; color: var(--text-secondary); margin-bottom: 20px;">
+                            Você se identifica com alguma dessas situações?
+                        </p>
+                        <div id="diagnostic-questions"></div>
+                    </div>
+                    
+                    <button type="submit" class="btn btn-primary" style="width: 100%; margin-bottom: 12px;">
+                        Criar Conta e Entrar
+                    </button>
+                    
+                    <button type="button" class="btn btn-secondary" style="width: 100%;" onclick="showPage('landing')">
+                        Voltar
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- ÁREA DO CLIENTE (com sidebar) -->
+    
+    <div id="client-area" class="page">
+        <div class="app-layout">
+            <!-- Sidebar -->
+            <div class="sidebar" id="client-sidebar">
+                <div class="sidebar-header">
+                    <div class="sidebar-logo">🎯 Meta First</div>
+                    <div class="sidebar-user" id="sidebar-user-name"></div>
+                </div>
+                
+                <div class="sidebar-nav">
+                    <div class="nav-item active" onclick="navigateTo('client-dashboard')">
+                        <span class="nav-icon">🏠</span>
+                        <span>Dashboard</span>
+                    </div>
+                    <div class="nav-item" onclick="navigateTo('client-profile')">
+                        <span class="nav-icon">👤</span>
+                        <span>Meu Perfil</span>
+                    </div>
+                    <div class="nav-item" onclick="navigateTo('client-icps')">
+                        <span class="nav-icon">🎯</span>
+                        <span>Meus ICPs</span>
+                    </div>
+                    <div class="nav-item" onclick="navigateTo('client-matches')">
+                        <span class="nav-icon">🤝</span>
+                        <span>Meus Matches</span>
+                    </div>
+                    <div class="nav-item" onclick="navigateTo('client-radar')">
+                        <span class="nav-icon">📡</span>
+                        <span>Radar</span>
+                    </div>
+                    <div class="nav-item" onclick="navigateTo('client-settings')">
+                        <span class="nav-icon">⚙️</span>
+                        <span>Configurações</span>
+                    </div>
+                    <div class="nav-item" onclick="logout()" style="margin-top: 20px; color: var(--red);">
+                        <span class="nav-icon">🚪</span>
+                        <span>Sair</span>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Main Content -->
+            <div class="main-content" id="client-main">
+                <!-- Mobile Header -->
+                <div class="mobile-header">
+                    <div class="hamburger" onclick="toggleSidebar('client')">☰</div>
+                    <div class="sidebar-logo">🎯 Meta First</div>
+                    <div></div>
+                </div>
+                
+                <!-- Client Pages Content -->
+                <div id="client-content"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ÁREA ADMIN (com sidebar) -->
+    
+    <!-- Admin Login -->
+    <div id="page-admin-login" class="page">
+        <div class="public-page">
+            <div class="public-container">
+                <div style="text-align: center; margin-bottom: 30px;">
+                    <h2 style="font-size: 2rem; margin-bottom: 10px;">🔐 Painel Admin</h2>
+                    <p class="subtitle">Digite a senha para acessar</p>
+                </div>
+                
+                <div class="card">
+                    <form id="adminLoginForm">
+                        <div class="form-group">
+                            <label for="admin-password">Senha Admin</label>
+                            <input type="password" id="admin-password" required>
+                        </div>
+                        
+                        <button type="submit" class="btn btn-primary" style="width: 100%;">
+                            Acessar Painel
+                        </button>
+                        
+                        <button type="button" class="btn btn-secondary" style="width: 100%; margin-top: 12px;" onclick="showPage('landing')">
+                            Voltar
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="admin-area" class="page">
+        <div class="app-layout">
+            <!-- Admin Sidebar -->
+            <div class="sidebar" id="admin-sidebar">
+                <div class="sidebar-header">
+                    <div class="sidebar-logo">🔐 Admin Panel</div>
+                    <div class="sidebar-user">Administrador</div>
+                </div>
+                
+                <div class="sidebar-nav">
+                    <div class="nav-item active" onclick="navigateTo('admin-dashboard')">
+                        <span class="nav-icon">📊</span>
+                        <span>Dashboard</span>
+                    </div>
+                    <div class="nav-item" onclick="navigateTo('admin-participants')">
+                        <span class="nav-icon">👥</span>
+                        <span>Participantes</span>
+                    </div>
+                    <div class="nav-item" onclick="navigateTo('admin-companies')">
+                        <span class="nav-icon">🏢</span>
+                        <span>Empresas</span>
+                    </div>
+                    <div class="nav-item" onclick="navigateTo('admin-icps')">
+                        <span class="nav-icon">🎯</span>
+                        <span>ICPs Marcados</span>
+                    </div>
+                    <div class="nav-item" onclick="navigateTo('admin-matches')">
+                        <span class="nav-icon">🤝</span>
+                        <span>Matches</span>
+                    </div>
+                    <div class="nav-item" onclick="navigateTo('admin-reports')">
+                        <span class="nav-icon">📈</span>
+                        <span>Relatórios</span>
+                    </div>
+                    <div class="nav-item" onclick="navigateTo('admin-settings')">
+                        <span class="nav-icon">⚙️</span>
+                        <span>Configurações</span>
+                    </div>
+                    <div class="nav-item" onclick="adminLogout()" style="margin-top: 20px; color: var(--red);">
+                        <span class="nav-icon">🚪</span>
+                        <span>Sair</span>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Admin Main Content -->
+            <div class="main-content" id="admin-main">
+                <!-- Mobile Header -->
+                <div class="mobile-header">
+                    <div class="hamburger" onclick="toggleSidebar('admin')">☰</div>
+                    <div class="sidebar-logo">🔐 Admin</div>
+                    <div></div>
+                </div>
+                
+                <!-- Admin Pages Content -->
+                <div id="admin-content"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modals -->
+    <div id="modal" class="modal"></div>
+
+    <script>
+        // Constants
+        const STORAGE_KEYS = {
+            users: 'mf_users',
+            icps: 'mf_icps',
+            currentUser: 'mf_current_user',
+            adminAuth: 'mf_admin_auth',
+            rememberMe: 'mf_remember'
+        };
+
+        const ADMIN_PASSWORD = 'metafirst2025';
+
+        const DIAGNOSTIC_QUESTIONS = [
+            "Não sinto que meu comercial realmente sabe abrir portas e prospectar",
+            "Meu comercial é muito dependente do marketing hoje para gerar leads e não conseguem gerar por si mesmos",
+            "Já contratei muitas ferramentas de vendas mas sempre acabam não sendo utilizadas e preciso acabar cancelando",
+            "Time de vendas sempre reclama do marketing, mas não acaba fazendo o seu próprio trabalho",
+            "Já gastamos muito dinheiro com outras frentes mas não sinto que realmente vai nos dar bons resultados",
+            "Meu comercial nem gosta de usar CRM",
+            "Sinto que meu time de vendas não tem um processo comercial claro e estruturado",
+            "Meu time comercial não sabe lidar com objeções e perde muitas vendas no meio do funil"
+        ];
+
+        let autoUpdateInterval = null;
+        let lastMatchCount = 0;
+        let currentClientPage = 'client-dashboard';
+        let currentAdminPage = 'admin-dashboard';
+
+        // Utility Functions
+        function getData(key) {
+            const data = localStorage.getItem(key);
+            return data ? JSON.parse(data) : [];
+        }
+
+        function saveData(key, data) {
+            localStorage.setItem(key, JSON.stringify(data));
+        }
+
+        function getCurrentUser() {
+            const email = sessionStorage.getItem(STORAGE_KEYS.currentUser);
+            if (!email) return null;
+            const users = getData(STORAGE_KEYS.users);
+            return users.find(u => u.email === email);
+        }
+
+        function showToast(message, isError = false) {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.className = 'toast active' + (isError ? ' error' : '');
+            setTimeout(() => {
+                toast.classList.remove('active');
+            }, 4000);
+        }
+
+        function showModal(title, body, footer) {
+            const modal = document.getElementById('modal');
+            modal.innerHTML = `
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h3 class="modal-title">${title}</h3>
+                        <span class="modal-close" onclick="closeModal()">×</span>
+                    </div>
+                    <div class="modal-body">${body}</div>
+                    ${footer ? `<div class="modal-footer">${footer}</div>` : ''}
+                </div>
+            `;
+            modal.classList.add('active');
+        }
+
+        function closeModal() {
+            document.getElementById('modal').classList.remove('active');
+        }
+
+        function calculateMutualMatches() {
+            const icps = getData(STORAGE_KEYS.icps);
+            const mutual = [];
+            
+            icps.forEach(icp => {
+                const reverse = icps.find(i => 
+                    i.fromEmail === icp.toEmail && i.toEmail === icp.fromEmail
+                );
+                if (reverse && !mutual.some(m => 
+                    (m.fromEmail === icp.fromEmail && m.toEmail === icp.toEmail) ||
+                    (m.fromEmail === icp.toEmail && m.toEmail === icp.fromEmail)
+                )) {
+                    mutual.push(icp);
+                }
+            });
+            
+            return mutual;
+        }
+
+        function toggleSidebar(area) {
+            const sidebar = document.getElementById(`${area}-sidebar`);
+            sidebar.classList.toggle('mobile-open');
+        }
+
+        // Page Navigation
+        function showPage(pageName) {
+            document.querySelectorAll('.page').forEach(page => {
+                page.classList.remove('active');
+            });
+            
+            const targetPage = document.getElementById(`page-${pageName}`);
+            if (targetPage) {
+                targetPage.classList.add('active');
+            }
+            
+            updateLandingCounters();
+        }
+
+        function navigateTo(pageName) {
+            if (pageName.startsWith('client-')) {
+                currentClientPage = pageName;
+                renderClientPage(pageName.replace('client-', ''));
+                updateClientNavActive(pageName);
+            } else if (pageName.startsWith('admin-')) {
+                currentAdminPage = pageName;
+                renderAdminPage(pageName.replace('admin-', ''));
+                updateAdminNavActive(pageName);
+            }
+        }
+
+        function updateClientNavActive(pageName) {
+            document.querySelectorAll('#client-sidebar .nav-item').forEach(item => {
+                item.classList.remove('active');
+            });
+            const activeItem = Array.from(document.querySelectorAll('#client-sidebar .nav-item'))
+                .find(item => item.onclick && item.onclick.toString().includes(pageName));
+            if (activeItem) activeItem.classList.add('active');
+        }
+
+        function updateAdminNavActive(pageName) {
+            document.querySelectorAll('#admin-sidebar .nav-item').forEach(item => {
+                item.classList.remove('active');
+            });
+            const activeItem = Array.from(document.querySelectorAll('#admin-sidebar .nav-item'))
+                .find(item => item.onclick && item.onclick.toString().includes(pageName));
+            if (activeItem) activeItem.classList.add('active');
+        }
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            initQRCode();
+            createDiagnosticQuestions();
+            updateLandingCounters();
+            
+            // Check remembered credentials
+            const remembered = localStorage.getItem(STORAGE_KEYS.rememberMe);
+            if (remembered) {
+                const { email, password } = JSON.parse(remembered);
+                document.getElementById('login-email').value = email;
+                document.getElementById('login-password').value = password;
+                document.getElementById('remember-me').checked = true;
+            }
+            
+            // Check if user is logged in
+            const currentUser = getCurrentUser();
+            if (currentUser) {
+                showPage('client-area');
+                renderClientPage('dashboard');
+            }
+            
+            setInterval(updateLandingCounters, 3000);
+        });
+
+        function initQRCode() {
+            const qrContainer = document.getElementById('qrcode');
+            qrContainer.innerHTML = '';
+            new QRCode(qrContainer, {
+                text: window.location.href,
+                width: 150,
+                height: 150,
+                colorDark: '#000000',
+                colorLight: '#ffffff',
+            });
+        }
+
+        function createDiagnosticQuestions() {
+            const container = document.getElementById('diagnostic-questions');
+            container.innerHTML = DIAGNOSTIC_QUESTIONS.map((question, index) => `
+                <div class="question-card">
+                    <div class="question-text">${question}</div>
+                    <div class="yn-buttons">
+                        <button type="button" class="yn-btn" data-question="${index}" data-answer="yes" onclick="selectAnswer(${index}, 'yes')">
+                            ✓ Sim
+                        </button>
+                        <button type="button" class="yn-btn" data-question="${index}" data-answer="no" onclick="selectAnswer(${index}, 'no')">
+                            ✗ Não
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function selectAnswer(questionIndex, answer) {
+            const buttons = document.querySelectorAll(`[data-question="${questionIndex}"]`);
+            buttons.forEach(btn => {
+                btn.classList.remove('selected-yes', 'selected-no');
+            });
+            
+            const selectedBtn = document.querySelector(`[data-question="${questionIndex}"][data-answer="${answer}"]`);
+            selectedBtn.classList.add(answer === 'yes' ? 'selected-yes' : 'selected-no');
+        }
+
+        function getDiagnosticAnswers() {
+            const answers = [];
+            for (let i = 0; i < DIAGNOSTIC_QUESTIONS.length; i++) {
+                const yesBtn = document.querySelector(`[data-question="${i}"][data-answer="yes"]`);
+                if (yesBtn && yesBtn.classList.contains('selected-yes')) {
+                    answers.push(DIAGNOSTIC_QUESTIONS[i]);
+                }
+            }
+            return answers;
+        }
+
+        function updateLandingCounters() {
+            const mutualMatches = calculateMutualMatches();
+            document.getElementById('landing-matches').textContent = mutualMatches.length;
+        }
+
+        // Authentication
+        document.getElementById('loginForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const email = document.getElementById('login-email').value.trim();
+            const password = document.getElementById('login-password').value;
+            const rememberMe = document.getElementById('remember-me').checked;
+            
+            const users = getData(STORAGE_KEYS.users);
+            const user = users.find(u => u.email === email && u.password === password);
+            
+            if (!user) {
+                showToast('Email ou senha incorretos!', true);
+                return;
+            }
+            
+            sessionStorage.setItem(STORAGE_KEYS.currentUser, email);
+            
+            if (rememberMe) {
+                localStorage.setItem(STORAGE_KEYS.rememberMe, JSON.stringify({ email, password }));
+            } else {
+                localStorage.removeItem(STORAGE_KEYS.rememberMe);
+            }
+            
+            showToast('Login realizado com sucesso!');
+            this.reset();
+            
+            showPage('client-area');
+            document.getElementById('sidebar-user-name').textContent = user.name;
+            renderClientPage('dashboard');
+            startAutoUpdate();
+        });
+
+        document.getElementById('registerForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const email = document.getElementById('reg-email').value.trim();
+            const password = document.getElementById('reg-password').value;
+            const passwordConfirm = document.getElementById('reg-password-confirm').value;
+            
+            if (password !== passwordConfirm) {
+                showToast('As senhas não coincidem!', true);
+                return;
+            }
+            
+            const painPoints = getDiagnosticAnswers();
+            if (painPoints.length === 0) {
+                showToast('Por favor, responda pelo menos uma pergunta do diagnóstico.', true);
+                return;
+            }
+            
+            const users = getData(STORAGE_KEYS.users);
+            if (users.some(u => u.email === email)) {
+                showToast('Este email já está cadastrado. Faça login.', true);
+                return;
+            }
+            
+            const user = {
+                id: Date.now().toString(),
+                email: email,
+                password: password,
+                name: document.getElementById('reg-name').value,
+                phone: document.getElementById('reg-phone').value,
+                position: document.getElementById('reg-position').value,
+                company: document.getElementById('reg-company').value,
+                sector: document.getElementById('reg-sector').value,
+                employees: document.getElementById('reg-employees').value,
+                painPoints: painPoints,
+                timestamp: new Date().toISOString()
+            };
+            
+            users.push(user);
+            saveData(STORAGE_KEYS.users, users);
+            
+            sessionStorage.setItem(STORAGE_KEYS.currentUser, email);
+            
+            showToast('Conta criada com sucesso! Bem-vindo!');
+            this.reset();
+            
+            showPage('client-area');
+            document.getElementById('sidebar-user-name').textContent = user.name;
+            renderClientPage('dashboard');
+            startAutoUpdate();
+        });
+
+        document.getElementById('adminLoginForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const password = document.getElementById('admin-password').value;
+            
+            if (password === ADMIN_PASSWORD) {
+                sessionStorage.setItem(STORAGE_KEYS.adminAuth, 'true');
+                showToast('Acesso admin concedido!');
+                this.reset();
+                showPage('admin-area');
+                renderAdminPage('dashboard');
+            } else {
+                showToast('Senha incorreta!', true);
+            }
+        });
+
+        function logout() {
+            sessionStorage.removeItem(STORAGE_KEYS.currentUser);
+            stopAutoUpdate();
+            showToast('Você saiu da sua conta.');
+            showPage('landing');
+        }
+
+        function adminLogout() {
+            sessionStorage.removeItem(STORAGE_KEYS.adminAuth);
+            showToast('Você saiu do painel admin.');
+            showPage('landing');
+        }
+
+        // Auto-update
+        function startAutoUpdate() {
+            stopAutoUpdate();
+            const currentUser = getCurrentUser();
+            if (currentUser) {
+                lastMatchCount = calculateMutualMatches().filter(m => 
+                    m.fromEmail === currentUser.email || m.toEmail === currentUser.email
+                ).length;
+            }
+            
+            autoUpdateInterval = setInterval(checkForNewMatches, 10000);
+        }
+
+        function stopAutoUpdate() {
+            if (autoUpdateInterval) {
+                clearInterval(autoUpdateInterval);
+                autoUpdateInterval = null;
+            }
+        }
+
+        function checkForNewMatches() {
+            const currentUser = getCurrentUser();
+            if (!currentUser) {
+                stopAutoUpdate();
+                return;
+            }
+            
+            const mutualMatches = calculateMutualMatches().filter(m => 
+                m.fromEmail === currentUser.email || m.toEmail === currentUser.email
+            );
+            
+            if (mutualMatches.length > lastMatchCount) {
+                const newMatches = mutualMatches.slice(lastMatchCount);
+                const users = getData(STORAGE_KEYS.users);
+                
+                newMatches.forEach(match => {
+                    const otherEmail = match.fromEmail === currentUser.email ? match.toEmail : match.fromEmail;
+                    const otherUser = users.find(u => u.email === otherEmail);
+                    showToast(`🎉 Novo match! ${otherUser.company} quer conversar com você!`);
+                });
+                
+                lastMatchCount = mutualMatches.length;
+                
+                // Refresh current page if on dashboard or matches
+                if (currentClientPage === 'client-dashboard' || currentClientPage === 'client-matches') {
+                    renderClientPage(currentClientPage.replace('client-', ''));
+                }
+            }
+        }
+
+        // Continue with Client and Admin render functions...
+        // (Due to character limit, I'll continue in the next message)
+        
+    </script>
+</body>
+</html>
